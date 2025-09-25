@@ -1,3 +1,5 @@
+# نسخه نهایی و کامل - آماده برای استقرار روی Railway
+
 import os
 import logging
 import json
@@ -9,13 +11,27 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from telegram.request import HTTPXRequest
 
-# --- مرحله ۱: بارگذاری توکن‌ها و تنظیمات اولیه ---
+# --- بخش ضروری برای استقرار روی Railway ---
+# این بخش محتوای کوکی را از متغیرهای سرور می‌خواند و فایل cookies.txt را ایجاد می‌کند
+cookie_content = os.getenv("COOKIE_FILE_CONTENT")
+if cookie_content:
+    try:
+        with open("cookies.txt", "w", encoding='utf-8') as f:
+            f.write(cookie_content)
+        logging.info("فایل cookies.txt با موفقیت از متغیر محیطی ساخته شد.")
+    except Exception as e:
+        logging.error(f"خطا در ساخت فایل cookies.txt از متغیر محیطی: {e}")
+# ------------------------------------
+
+# این خط برای خواندن فایل .env هنگام تست روی کامپیوتر شخصی است
 load_dotenv()
+
+# --- مرحله ۱: بارگذاری توکن‌ها و تنظیمات اولیه ---
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 AUDD_TOKEN = os.getenv("AUDD_API_TOKEN")
 
 if not TELEGRAM_TOKEN or not AUDD_TOKEN:
-    print("خطا: لطفاً توکن‌های ربات تلگرام و AudD.io را در فایل .env تنظیم کنید.")
+    print("خطا: لطفاً توکن‌های ربات تلگرام و AudD.io را در فایل .env یا متغیرهای محیطی سرور تنظیم کنید.")
     exit()
 
 logging.basicConfig(
@@ -77,11 +93,7 @@ async def recognize_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
             downloaded_file_path = None
             source = None
-
-            # --- تغییر اصلی اینجاست ---
-            # عبارت "official audio" حذف شد تا جستجو عمومی‌تر باشد
             search_query = f"{artist} {title}"
-            # --------------------------
 
             try:
                 logger.info(f"تلاش برای دانلود '{search_query}' از یوتیوب...")
@@ -151,10 +163,7 @@ async def recognize_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         if processing_message:
             await processing_message.edit_text("یک خطای داخلی رخ داد. لطفاً بعداً دوباره تلاش کنید.")
         else:
-            await message.reply_text("یک خطای داخلی رخ داد. لطفاً بعداً دوباره تلاش کنید.")git init
-git add .
-git commit -m "Final version of the music bot"
-# و سپس بقیه دستورات برای push کردن به گیت‌هاب...
+            await message.reply_text("یک خطای داخلی رخ داد. لطفاً بعداً دوباره تلاش کنید.")
 
 
 # --- مرحله ۳: تابع اصلی برای اجرای ربات ---
@@ -163,7 +172,6 @@ def main() -> None:
     """این تابع ربات را استارت می‌زند و آن را در حال اجرا نگه می‌دارد."""
     print("ربات در حال آماده‌سازی برای اجرا...")
 
-    # افزایش زمان انتظار کلی ربات برای پایداری بیشتر در شبکه‌های کند
     request = HTTPXRequest(connect_timeout=10, read_timeout=30)
     application = Application.builder().token(TELEGRAM_TOKEN).request(request).build()
 
